@@ -1,0 +1,1 @@
+# Пакет gui — tkinter-обёртка над core

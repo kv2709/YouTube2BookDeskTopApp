@@ -1,0 +1,4 @@
+youtube-transcript-api>=1.0.0
+fpdf2>=2.7.0
+translators>=5.9.0
+openai>=1.0.0
