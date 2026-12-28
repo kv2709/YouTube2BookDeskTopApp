@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Точка входа для GUI-версии YouTube2Book.
+Точка входа для GUI-версии YouTube2Book. Test commit message
 """
 import tkinter as tk
 from gui.app import YouTubeConverterApp
