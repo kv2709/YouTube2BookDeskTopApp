@@ -1,17 +1,45 @@
 """
 Получение транскрипта с YouTube и перевод.
+
+Важно: библиотека translators при импорте делает сетевой запрос на
+geolocation.onetrust.com для определения региона. Если этот хост недоступен
+(таймаут WinError 10060), импорт падает и блокирует запуск всего GUI.
+Поэтому:
+  1. Регион фиксируется через env var translators_default_region ДО импорта.
+  2. Сам импорт translators — ленивый, внутри функции перевода, чтобы
+     приложение стартовало даже без доступа к onetrust.
 """
+import os
 import time
+
+# Фиксируем регион до любого импорта translators — иначе библиотека лезет в сеть
+# за гео-локацией и падает по таймауту. "EN" = европейский бэкенд, "CN" = китайский.
+os.environ.setdefault("translators_default_region", "EN")
+
 try:
     from youtube_transcript_api import YouTubeTranscriptApi
 except ImportError:
     YouTubeTranscriptApi = None
 
-try:
-    import translators as ts
-    TRANSLATORS_AVAILABLE = True
-except ImportError:
-    TRANSLATORS_AVAILABLE = False
+# Ленивый импорт translators: None = ещё не пробовали, False = недоступен,
+# иначе — сам модуль.
+_ts = None
+_ts_checked = False
+
+
+def _get_translators():
+    """Возвращает модуль translators или None, если он недоступен.
+    Импорт выполняется один раз, при первом обращении (лениво)."""
+    global _ts, _ts_checked
+    if _ts_checked:
+        return _ts
+    _ts_checked = True
+    try:
+        import translators as ts
+        _ts = ts
+    except Exception:
+        _ts = None
+    return _ts
 
 
 # Тип колбэка для прогресса: (value: int, text: str)
@@ -88,7 +116,7 @@ def get_transcript(
             if exc_name in ['IpBlocked', 'RequestBlocked', 'TooManyRequests', 'TranslationDisabled']:
                 if on_log:
                     on_log("🔄 YouTube заблокировал перевод. Включаю альтернативные сервисы...")
-                if TRANSLATORS_AVAILABLE:
+                if _get_translators() is not None:
                     try:
                         en_raw_data = en_transcript.fetch().to_raw_data()
                         return _translate_with_alternatives(
@@ -99,7 +127,7 @@ def get_transcript(
                             on_log(f"❌ Альтернативные переводчики не справились: {alt_e}")
                 else:
                     if on_log:
-                        on_log("❌ Модуль 'translators' не найден!")
+                        on_log("❌ Модуль 'translators' недоступен (нет сети для инициализации).")
             else:
                 if on_log:
                     on_log(f"⚠️ Неожиданная ошибка при переводе: {e}")
@@ -126,6 +154,13 @@ def _translate_with_alternatives(
         on_progress: ProgressCallback = None,
 ) -> tuple[list[dict], str, bool]:
     """Перевод через Yandex/Bing/Baidu при блокировке YouTube."""
+    ts = _get_translators()
+    if ts is None:
+        # translators недоступен — возвращаем оригинал
+        if on_log:
+            on_log("❌ Модуль 'translators' недоступен. Будет сохранён оригинальный текст.")
+        return raw_transcript, 'en', False
+
     if on_log:
         on_log("⏳ Подготовка текста к переводу...")
     if on_progress:
@@ -146,6 +181,7 @@ def _translate_with_alternatives(
 
     engines = ['yandex', 'bing', 'baidu']
     success_engine = None
+    translated_chunks = []
 
     for engine_idx, engine in enumerate(engines):
         if on_log:

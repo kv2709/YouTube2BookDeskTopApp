@@ -93,11 +93,13 @@ class YouTubeConverterApp:
         ttk.Label(top_frame, text="(http://127.0.0.1:порт или socks5://127.0.0.1:порт)",
                   foreground="#888", font=("Segoe UI", 7)).grid(row=8, column=0, sticky=tk.W, pady=(0, 2))
 
-        # Кнопка проверки прокси
+        # Кнопки справа от поля прокси: Проверить + О программе
         proxy_btn_frame = ttk.Frame(top_frame)
         proxy_btn_frame.grid(row=7, column=1, sticky=tk.E, padx=(5, 0))
         ttk.Button(proxy_btn_frame, text="🔌 Проверить",
-                   command=self.test_proxy, width=14).pack()
+                   command=self.test_proxy, width=14).pack(side=tk.LEFT, padx=2)
+        ttk.Button(proxy_btn_frame, text="ℹ️ О программе",
+                   command=self.show_about, width=16).pack(side=tk.LEFT, padx=2)
 
         self.ai_enabled_var = tk.BooleanVar(value=False)
         self.ai_checkbox = ttk.Checkbutton(
@@ -109,11 +111,6 @@ class YouTubeConverterApp:
         self.ai_checkbox.grid(row=9, column=0, sticky=tk.W, pady=(3, 0))
 
         top_frame.columnconfigure(0, weight=1)
-
-        about_btn = ttk.Button(top_frame, text="ℹ️ О программе",
-                               command=self.show_about, width=16)
-        about_btn.grid(row=7, column=1, sticky=tk.E, padx=(10, 0))
-
         # --- Вкладки ---
         self.notebook = ttk.Notebook(self.main_frame)
         self.notebook.pack(fill=tk.BOTH, expand=True)
