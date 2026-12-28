@@ -12,7 +12,7 @@ import webbrowser
 import tkinter as tk
 from tkinter import ttk, messagebox
 
-from core.config import load_config, save_config, get_save_dir
+from core.config import load_config, save_config, get_save_dir, apply_proxy, get_proxies
 from core.providers import (
     PROVIDERS, CUSTOM_PROVIDER_KEY, DEFAULT_CUSTOM_HINT,
     provider_key_to_name, provider_name_to_key,
@@ -28,7 +28,7 @@ from core.exporters import save_fb2, save_pdf, FPDF_AVAILABLE
 class YouTubeConverterApp:
     def __init__(self, root):
         self.root = root
-        self.root.title("YouTube → FB2/PDF v3.6  |  © 2026 Юрий Киреев & Qwen 3.7Plus")
+        self.root.title("YouTube → FB2/PDF v3.7  |  © 2026 Юрий Киреев & Qwen 3.7Plus")
 
         screen_w = self.root.winfo_screenwidth()
         screen_h = self.root.winfo_screenheight()
@@ -83,6 +83,22 @@ class YouTubeConverterApp:
         ttk.Radiobutton(format_frame, text="FB2 и PDF", variable=self.format_var,
                         value="both").pack(side=tk.LEFT)
 
+        # === row 6: Прокси-сервер ===
+        ttk.Label(top_frame, text="Прокси (опц.):",
+                  font=("Segoe UI", 9, "bold")).grid(row=6, column=0, sticky=tk.W, pady=(0, 2))
+        self.proxy_var = tk.StringVar(value=self.config.get("proxy", ""))
+        self.proxy_entry = ttk.Entry(top_frame, textvariable=self.proxy_var,
+                                     width=65, font=("Segoe UI", 9))
+        self.proxy_entry.grid(row=7, column=0, sticky=tk.EW, pady=(0, 2))
+        ttk.Label(top_frame, text="(http://127.0.0.1:порт или socks5://127.0.0.1:порт)",
+                  foreground="#888", font=("Segoe UI", 7)).grid(row=8, column=0, sticky=tk.W, pady=(0, 2))
+
+        # Кнопка проверки прокси
+        proxy_btn_frame = ttk.Frame(top_frame)
+        proxy_btn_frame.grid(row=7, column=1, sticky=tk.E, padx=(5, 0))
+        ttk.Button(proxy_btn_frame, text="🔌 Проверить",
+                   command=self.test_proxy, width=14).pack()
+
         self.ai_enabled_var = tk.BooleanVar(value=False)
         self.ai_checkbox = ttk.Checkbutton(
             top_frame,
@@ -90,13 +106,13 @@ class YouTubeConverterApp:
             variable=self.ai_enabled_var,
             command=self.on_ai_checkbox_changed
         )
-        self.ai_checkbox.grid(row=6, column=0, sticky=tk.W, pady=(3, 0))
+        self.ai_checkbox.grid(row=9, column=0, sticky=tk.W, pady=(3, 0))
 
         top_frame.columnconfigure(0, weight=1)
 
         about_btn = ttk.Button(top_frame, text="ℹ️ О программе",
                                command=self.show_about, width=16)
-        about_btn.grid(row=5, column=0, sticky=tk.E, padx=(10, 0))
+        about_btn.grid(row=7, column=1, sticky=tk.E, padx=(10, 0))
 
         # --- Вкладки ---
         self.notebook = ttk.Notebook(self.main_frame)
@@ -360,6 +376,7 @@ class YouTubeConverterApp:
         self.config["provider"] = provider_key
         self.config["api_key"] = self.api_key_var.get().strip()
         self.config["model"] = self.model_var.get().strip()
+        self.config["proxy"] = self.proxy_var.get().strip()
         self.config["modes"] = {k: v.get() for k, v in self.mode_vars.items()}
         save_config(self.config)
         messagebox.showinfo("Сохранено", "Настройки ИИ сохранены в youtube2book_config.json")
@@ -374,6 +391,27 @@ class YouTubeConverterApp:
             webbrowser.open(url)
         else:
             messagebox.showinfo("Инфо", "URL для получения ключа не указан.")
+
+    def test_proxy(self):
+        """Проверяет прокси, показывая внешний IP."""
+        proxy_url = self.proxy_var.get().strip()
+        if not proxy_url:
+            messagebox.showinfo("Инфо", "Прокси не указан. Запросы идут напрямую.")
+            return
+
+        try:
+            import requests
+            proxies = get_proxies(proxy_url)
+            res = requests.get("https://api.ipify.org?format=json",
+                               proxies=proxies, timeout=10)
+            ip = res.json().get("ip", "неизвестно")
+            messagebox.showinfo("Прокси работает",
+                                f"Внешний IP через прокси:\n{ip}\n\n"
+                                f"Прокси: {proxy_url}")
+        except Exception as e:
+            messagebox.showerror("Ошибка прокси",
+                                 f"Не удалось подключиться через прокси:\n{e}\n\n"
+                                 f"Проверьте адрес и формат (http:// или socks5://)")
 
     def update_ai_button_state(self):
         if self.ai_enabled_var.get() and self.conversion_done and self.last_transcript_text:
@@ -457,6 +495,9 @@ class YouTubeConverterApp:
 
     def worker(self, video_id, title):
         try:
+            # Применяем прокси перед сетевыми вызовами
+            apply_proxy(self.config.get("proxy", ""))
+
             self.update_progress(5, "Получаю список субтитров...")
             self.log("⏳ Получаю список доступных субтитров...")
 
@@ -542,6 +583,7 @@ class YouTubeConverterApp:
         self.config["provider"] = provider_key
         self.config["api_key"] = api_key
         self.config["model"] = model
+        self.config["proxy"] = self.proxy_var.get().strip()
         self.config["modes"] = {k: v.get() for k, v in self.mode_vars.items()}
         save_config(self.config)
 
@@ -568,6 +610,9 @@ class YouTubeConverterApp:
 
     def ai_worker(self, provider_key, api_key, model, selected_modes, text, title, lang):
         try:
+            # Применяем прокси перед сетевыми вызовами
+            apply_proxy(self.config.get("proxy", ""))
+
             result = process_text_with_ai(
                 provider_key=provider_key,
                 api_key=api_key,
@@ -579,6 +624,7 @@ class YouTubeConverterApp:
                 output_format=self.format_var.get(),
                 save_dir=get_save_dir(),
                 custom_provider=self.config.get("custom_provider"),
+                proxy_url=self.config.get("proxy", ""),
                 on_log=self.ai_log,
                 on_progress=self.update_ai_progress,
             )
@@ -607,9 +653,10 @@ class YouTubeConverterApp:
     # ============================================================
     def show_about(self):
         about_text = (
-            "YouTube → FB2/PDF Конвертер v3.6\n"
+            "YouTube → FB2/PDF Конвертер v3.7\n"
             "Транскрибация YouTube-видео в FB2/PDF\n"
             "с переводом и ИИ-обработкой текста.\n"
+            "Поддержка прокси для обхода блокировок.\n"
             "─────────────────────────────\n"
             "© 2026 Юрий Киреев\n"
             "Вайб-кодинг Qwen 3.7Plus\n"

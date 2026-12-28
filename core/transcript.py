@@ -2,7 +2,6 @@
 Получение транскрипта с YouTube и перевод.
 """
 import time
-
 try:
     from youtube_transcript_api import YouTubeTranscriptApi
 except ImportError:
@@ -20,13 +19,14 @@ ProgressCallback = callable
 
 
 def get_transcript(
-    video_id: str,
-    on_log: ProgressCallback = None,
-    on_progress: ProgressCallback = None,
+        video_id: str,
+        on_log: ProgressCallback = None,
+        on_progress: ProgressCallback = None,
 ) -> tuple[list[dict] | None, str | None, bool | None]:
     """
     Получает транскрипт для видео.
     Возвращает (raw_data, language_code, is_generated) или (None, None, None) при ошибке.
+    Прокси берётся из переменных окружения HTTP_PROXY/HTTPS_PROXY (устанавливаются в app.py).
     """
     if YouTubeTranscriptApi is None:
         if on_log:
@@ -107,7 +107,7 @@ def get_transcript(
         if on_log:
             on_log("ℹ️ Английских субтитров нет.")
 
-    # 3.fallback: любой доступный язык
+    # 3. fallback: любой доступный язык
     try:
         chosen = next(iter(transcript_list))
         if on_log:
@@ -121,9 +121,9 @@ def get_transcript(
 
 
 def _translate_with_alternatives(
-    raw_transcript: list[dict],
-    on_log: ProgressCallback = None,
-    on_progress: ProgressCallback = None,
+        raw_transcript: list[dict],
+        on_log: ProgressCallback = None,
+        on_progress: ProgressCallback = None,
 ) -> tuple[list[dict], str, bool]:
     """Перевод через Yandex/Bing/Baidu при блокировке YouTube."""
     if on_log:

@@ -5,13 +5,13 @@
 import os
 import sys
 import json
-from pathlib import Path
 
 
 DEFAULT_CONFIG = {
     "provider": "openrouter",
     "api_key": "",
     "model": "openrouter/free",
+    "proxy": "",
     "modes": {
         "structured": True,
         "summary": False,
@@ -75,3 +75,25 @@ def get_save_dir() -> str:
     if getattr(sys, 'frozen', False):
         return os.path.dirname(sys.executable)
     return os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def apply_proxy(proxy_url: str | None) -> None:
+    """
+    Устанавливает или снимает переменные окружения HTTP_PROXY/HTTPS_PROXY.
+    Это покрывает youtube-transcript-api (httpx), translators (requests), openai (httpx).
+    """
+    if proxy_url and proxy_url.strip():
+        os.environ["HTTP_PROXY"] = proxy_url.strip()
+        os.environ["HTTPS_PROXY"] = proxy_url.strip()
+        os.environ["ALL_PROXY"] = proxy_url.strip()
+    else:
+        os.environ.pop("HTTP_PROXY", None)
+        os.environ.pop("HTTPS_PROXY", None)
+        os.environ.pop("ALL_PROXY", None)
+
+
+def get_proxies(proxy_url: str | None) -> dict | None:
+    """Возвращает dict proxies для requests, или None."""
+    if proxy_url and proxy_url.strip():
+        return {"http": proxy_url.strip(), "https": proxy_url.strip()}
+    return None

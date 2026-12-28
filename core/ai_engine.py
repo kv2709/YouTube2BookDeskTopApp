@@ -3,6 +3,7 @@
 Этот модуль — ядро для будущей миграции в Flask.
 """
 import time
+import httpx
 from openai import OpenAI
 
 from .providers import (
@@ -15,11 +16,11 @@ from .exporters import save_fb2, save_pdf
 
 
 def chat_completion(
-    client: OpenAI,
-    model: str,
-    system_prompt: str,
-    user_prompt: str,
-    temperature: float = 0.3,
+        client: OpenAI,
+        model: str,
+        system_prompt: str,
+        user_prompt: str,
+        temperature: float = 0.3,
 ) -> str:
     """Один запрос к LLM. Возвращает текст ответа."""
     resp = client.chat.completions.create(
@@ -34,19 +35,20 @@ def chat_completion(
 
 
 def process_text_with_ai(
-    *,
-    provider_key: str,
-    api_key: str,
-    model: str,
-    selected_modes: list[str],
-    text: str,
-    title: str,
-    lang: str,
-    output_format: str = "fb2",
-    save_dir: str = ".",
-    custom_provider: dict | None = None,
-    on_log: callable = None,
-    on_progress: callable = None,
+        *,
+        provider_key: str,
+        api_key: str,
+        model: str,
+        selected_modes: list[str],
+        text: str,
+        title: str,
+        lang: str,
+        output_format: str = "fb2",
+        save_dir: str = ".",
+        custom_provider: dict | None = None,
+        proxy_url: str | None = None,
+        on_log: callable = None,
+        on_progress: callable = None,
 ) -> dict:
     """
     Главная функция ИИ-обработки.
@@ -69,7 +71,14 @@ def process_text_with_ai(
         base_url = get_base_url(provider_key)
         candidates = [model] + [m for m in PROVIDERS[provider_key]["models"] if m != model]
 
-    client = OpenAI(api_key=api_key, base_url=base_url)
+    # Создаём OpenAI-клиент с прокси (если указан)
+    http_client = None
+    if proxy_url and proxy_url.strip():
+        http_client = httpx.Client(proxy=proxy_url.strip(), timeout=120.0)
+        client = OpenAI(api_key=api_key, base_url=base_url, http_client=http_client)
+    else:
+        client = OpenAI(api_key=api_key, base_url=base_url)
+
     safe_title = sanitize_filename(title)
     saved_files = []
 
@@ -166,6 +175,10 @@ def process_text_with_ai(
         if on_log:
             on_log(f"✅ Режим {mode_num} завершён. Файл(ы): {safe_title}{suffix}")
         total_done += 1
+
+    # Закрываем http_client если создавали
+    if http_client:
+        http_client.close()
 
     return {
         "success": True,
