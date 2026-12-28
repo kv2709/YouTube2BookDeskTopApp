@@ -2,8 +2,9 @@
 <project version="4">
   <component name="ChangeListManager">
     <list default="true" id="106c1f13-1902-4ef8-b286-780fbfaf40e8" name="Список изменений" comment="">
+      <change beforePath="$PROJECT_DIR$/.gigaide/gigaide.properties" beforeDir="false" afterPath="$PROJECT_DIR$/.gigaide/gigaide.properties" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/core/transcript.py" beforeDir="false" afterPath="$PROJECT_DIR$/core/transcript.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/YouTube2BookDeskTopApp.iml" beforeDir="false" afterPath="$PROJECT_DIR$/YouTube2BookDeskTopApp.iml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/gui/app.py" beforeDir="false" afterPath="$PROJECT_DIR$/gui/app.py" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
@@ -34,8 +35,8 @@
     "git-widget-placeholder": "main",
     "kotlin-language-version-configured": "true",
     "project.structure.last.edited": "SDK",
-    "project.structure.proportion": "0.0",
-    "project.structure.side.proportion": "0.0",
+    "project.structure.proportion": "0.15",
+    "project.structure.side.proportion": "0.38965517",
     "settings.editor.selected.configurable": "ru.gigaide.plugin.marketplace.MarketplaceUrlSettingsConfigurable"
   }
 }]]></component>

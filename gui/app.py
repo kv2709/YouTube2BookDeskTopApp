@@ -32,7 +32,7 @@ class YouTubeConverterApp:
 
         screen_w = self.root.winfo_screenwidth()
         screen_h = self.root.winfo_screenheight()
-        win_w = min(720, screen_w - 60)
+        win_w = min(620, screen_w - 60)
         win_h = min(900, screen_h - 100)
         self.root.geometry(f"{win_w}x{win_h}")
         self.root.resizable(False, False)
@@ -73,33 +73,36 @@ class YouTubeConverterApp:
 
         ttk.Label(top_frame, text="Формат вывода:",
                   font=("Segoe UI", 9, "bold")).grid(row=4, column=0, sticky=tk.W, pady=(0, 2))
-        self.format_var = tk.StringVar(value="fb2")
+
+            # === row 5: радиокнопки формата + "О программе" в одной строке ===
         format_frame = ttk.Frame(top_frame)
         format_frame.grid(row=5, column=0, sticky=tk.W, pady=(0, 5))
+        self.format_var = tk.StringVar(value="fb2")
         ttk.Radiobutton(format_frame, text="Только FB2", variable=self.format_var,
                         value="fb2").pack(side=tk.LEFT, padx=(0, 8))
         ttk.Radiobutton(format_frame, text="Только PDF", variable=self.format_var,
                         value="pdf").pack(side=tk.LEFT, padx=(0, 8))
         ttk.Radiobutton(format_frame, text="FB2 и PDF", variable=self.format_var,
                         value="both").pack(side=tk.LEFT)
+        ttk.Button(format_frame, text="ℹ️ О программе",
+                   command=self.show_about, width=21).pack(side=tk.LEFT, padx=(205, 0))
 
-        # === row 6: Прокси-сервер ===
-        ttk.Label(top_frame, text="Прокси (опц.):",
+        # === row 6: подпись прокси ===
+        ttk.Label(top_frame, text="Прокси (опционально):",
                   font=("Segoe UI", 9, "bold")).grid(row=6, column=0, sticky=tk.W, pady=(0, 2))
+
+        # === row 7: укороченное поле прокси + кнопка "Проверить" вплотную ===
+        proxy_line_frame = ttk.Frame(top_frame)
+        proxy_line_frame.grid(row=7, column=0, sticky=tk.W, pady=(0, 2))
         self.proxy_var = tk.StringVar(value=self.config.get("proxy", ""))
-        self.proxy_entry = ttk.Entry(top_frame, textvariable=self.proxy_var,
-                                     width=65, font=("Segoe UI", 9))
-        self.proxy_entry.grid(row=7, column=0, sticky=tk.EW, pady=(0, 2))
+        self.proxy_entry = ttk.Entry(proxy_line_frame, textvariable=self.proxy_var,
+                                     width=80, font=("Segoe UI", 9))
+        self.proxy_entry.pack(side=tk.LEFT)
+        ttk.Button(proxy_line_frame, text="🔌 Проверить",
+                   command=self.test_proxy, width=16).pack(side=tk.LEFT, padx=(10, 0))
+
         ttk.Label(top_frame, text="(http://127.0.0.1:порт или socks5://127.0.0.1:порт)",
                   foreground="#888", font=("Segoe UI", 7)).grid(row=8, column=0, sticky=tk.W, pady=(0, 2))
-
-        # Кнопки справа от поля прокси: Проверить + О программе
-        proxy_btn_frame = ttk.Frame(top_frame)
-        proxy_btn_frame.grid(row=7, column=1, sticky=tk.E, padx=(5, 0))
-        ttk.Button(proxy_btn_frame, text="🔌 Проверить",
-                   command=self.test_proxy, width=14).pack(side=tk.LEFT, padx=2)
-        ttk.Button(proxy_btn_frame, text="ℹ️ О программе",
-                   command=self.show_about, width=16).pack(side=tk.LEFT, padx=2)
 
         self.ai_enabled_var = tk.BooleanVar(value=False)
         self.ai_checkbox = ttk.Checkbutton(
@@ -111,6 +114,7 @@ class YouTubeConverterApp:
         self.ai_checkbox.grid(row=9, column=0, sticky=tk.W, pady=(3, 0))
 
         top_frame.columnconfigure(0, weight=1)
+
         # --- Вкладки ---
         self.notebook = ttk.Notebook(self.main_frame)
         self.notebook.pack(fill=tk.BOTH, expand=True)
@@ -121,7 +125,6 @@ class YouTubeConverterApp:
 
         self.tab_ai = ttk.Frame(self.notebook)
         self.setup_ai_tab()
-
     def setup_convert_tab(self):
         frame = ttk.Frame(self.tab_convert, padding="8")
         frame.pack(fill=tk.BOTH, expand=True)
@@ -199,22 +202,23 @@ class YouTubeConverterApp:
         )
         self.model_combo.grid(row=3, column=1, columnspan=4, sticky=tk.W, padx=5, pady=2)
 
-        # row 4: Модели (список)
+        # row 4: Модели (список) + подсказка в одном фрейме
         ttk.Label(settings_frame, text="Модели:", font=("Segoe UI", 9)).grid(
             row=4, column=0, sticky=tk.W, pady=2)
         self.custom_models_var = tk.StringVar()
-        self.custom_models_entry = ttk.Entry(settings_frame, textvariable=self.custom_models_var,
+        models_line_frame = ttk.Frame(settings_frame)
+        models_line_frame.grid(row=4, column=1, columnspan=4, sticky=tk.W, padx=5, pady=2)
+        self.custom_models_entry = ttk.Entry(models_line_frame, textvariable=self.custom_models_var,
                                              width=55, font=("Segoe UI", 9))
-        self.custom_models_entry.grid(row=4, column=1, columnspan=3, sticky=tk.W, padx=5, pady=2)
-        ttk.Label(settings_frame, text="(через запятую)", foreground="#888",
-                  font=("Segoe UI", 7)).grid(row=4, column=4, sticky=tk.W)
-
+        self.custom_models_entry.pack(side=tk.LEFT)
+        ttk.Label(models_line_frame, text="(через запятую)", foreground="#888",
+                  font=("Segoe UI", 7)).pack(side=tk.LEFT, padx=(6, 0))
         # row 5: API-ключ
         ttk.Label(settings_frame, text="API-ключ:", font=("Segoe UI", 9)).grid(
             row=5, column=0, sticky=tk.W, pady=2)
         self.api_key_var = tk.StringVar(value=self.config.get("api_key", ""))
         self.api_key_entry = ttk.Entry(settings_frame, textvariable=self.api_key_var,
-                                       width=42, show="•", font=("Segoe UI", 9))
+                                       width=40, show="•", font=("Segoe UI", 9))
         self.api_key_entry.grid(row=5, column=1, sticky=tk.W, padx=5, pady=2)
         self.show_key_var = tk.BooleanVar(value=False)
         ttk.Checkbutton(settings_frame, text="Показать", variable=self.show_key_var,
